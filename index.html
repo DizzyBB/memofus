@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Museum of Us — 3D Interactive Shadow Box</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Dancing+Script:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+
+<body class="mode-cozy">
+  <div id="app">
+    <canvas id="scene-canvas" aria-label="3D Interactive Shadow Box Museum of Us"></canvas>
+
+    <!-- Top Controls -->
+    <header class="top-bar">
+      <div class="brand-badge">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <!-- <span class="brand-name">Museum of Us</span> -->
+      </div>
+
+      <div class="top-actions">
+        <button id="upload-modal-btn" class="icon-btn" type="button" aria-label="Upload atau kelola foto kenangan"
+          title="Upload & ganti foto kenangan">
+          <svg class="icon-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          <span class="btn-label">Upload Foto</span>
+        </button>
+
+        <button id="music-toggle-btn" class="icon-btn" type="button" aria-label="Putar atau jeda musik latar"
+          aria-pressed="false" title="Putar / jeda musik latar">
+          <svg class="icon-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+          <span class="eq-bars" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+          </span>
+          <span id="music-mode-label" class="btn-label"></span>
+        </button>
+
+        <button id="light-toggle-btn" class="icon-btn" type="button" aria-label="Ubah mode pencahayaan"
+          aria-pressed="true" title="Nyalakan / matikan lampu sorot (Cozy Night / Day Mode)">
+          <svg class="icon-lamp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 18h6" />
+            <path d="M10 22h4" />
+            <path d="M12 2a7 7 0 0 0-4 12.74V16a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-1.26A7 7 0 0 0 12 2z" />
+          </svg>
+          <span id="light-mode-label" class="btn-label">Cozy Night</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Memory Detail Card (visible when a photo is focused) -->
+    <aside id="memory-card" class="memory-card" aria-hidden="true">
+      <div class="memory-card-header">
+        <span id="memory-date" class="memory-date"></span>
+        <span id="memory-index" class="memory-index"></span>
+      </div>
+      <h2 id="memory-title" class="memory-title"></h2>
+      <p id="memory-caption" class="memory-caption"></p>
+
+      <div class="memory-card-actions">
+        <div class="nav-arrows">
+          <button id="prev-photo-btn" class="ghost-btn" type="button" aria-label="Foto sebelumnya">
+            ←
+          </button>
+          <button id="next-photo-btn" class="ghost-btn" type="button" aria-label="Foto berikutnya">
+            →
+          </button>
+        </div>
+        <div class="card-right-actions">
+          <button id="card-upload-btn" class="secondary-btn" type="button" title="Ganti foto untuk bingkai ini">
+            Ganti Foto
+          </button>
+          <button id="back-btn" class="primary-btn" type="button">
+            Kembali
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Input file tersembunyi untuk ganti foto langsung dari kartu detail -->
+    <input id="direct-photo-input" type="file" accept="image/*" hidden />
+
+    <!-- Modal Upload & Kelola 7 Foto Kenangan -->
+    <div id="upload-modal" class="upload-modal" aria-hidden="true" role="dialog" aria-modal="true"
+      aria-labelledby="upload-modal-title">
+      <div id="upload-modal-backdrop" class="modal-backdrop"></div>
+      <div class="modal-panel">
+        <div class="modal-header">
+          <div>
+            <h2 id="upload-modal-title" class="modal-title">Upload &amp; Kelola Foto</h2>
+            <p class="modal-subtitle">Pilih atau seret gambar ke tiap bingkai. Perubahan tersimpan otomatis di browser Anda.</p>
+          </div>
+          <button id="close-upload-modal-btn" class="ghost-btn" type="button" aria-label="Tutup jendela upload">
+            ✕
+          </button>
+        </div>
+
+        <div id="upload-slots-list" class="upload-slots-list"></div>
+
+        <div class="modal-footer">
+          <button id="reset-all-photos-btn" class="secondary-btn" type="button">
+            Reset Semua
+          </button>
+          <button id="done-upload-modal-btn" class="primary-btn" type="button">
+            Selesai
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Hint -->
+    <footer id="hint-bar" class="hint-bar">
+      <span>Klik foto untuk melihat kenangan • Geser untuk melihat sudut 3D</span>
+    </footer>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+
+</html>
