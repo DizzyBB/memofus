@@ -9,7 +9,7 @@ import gsap from 'gsap';
  */
 export function createLighting(scene, boxMetrics, initialSpotlightsOn = true, options = {}) {
   const { ceilingY, innerBackZ, frontGlassZ } = boxMetrics;
-  const shadowSize = options.isMobile ? 512 : 1024;
+  const shadowSize = options.isMobile ? 768 : 1024;
   const fixtureGroup = new THREE.Group();
   fixtureGroup.name = 'SpotlightFixtures';
 

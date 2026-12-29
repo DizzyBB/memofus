@@ -50,8 +50,7 @@ function isCompactViewport() {
 }
 
 function getOptimalPixelRatio() {
-  const maxDpr = isCoarsePointer || isCompactViewport() ? 1.5 : 2;
-  return Math.min(window.devicePixelRatio || 1, maxDpr);
+  return Math.min(window.devicePixelRatio || 1, 2.5);
 }
 
 // Sesuaikan petunjuk bawah untuk layar sentuh
@@ -67,7 +66,7 @@ const scene = new THREE.Scene();
 
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: !isCoarsePointer || (window.devicePixelRatio || 1) <= 2,
+  antialias: true,
   alpha: true,
   powerPreference: 'high-performance',
 });
