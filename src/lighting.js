@@ -7,8 +7,9 @@ import gsap from 'gsap';
  * - 3 SpotLight hangat (#ffdfa8) dengan soft shadows
  * - Ambient & directional light untuk mode Day / Cozy Night dengan transisi halus GSAP
  */
-export function createLighting(scene, boxMetrics, initialSpotlightsOn = true) {
+export function createLighting(scene, boxMetrics, initialSpotlightsOn = true, options = {}) {
   const { ceilingY, innerBackZ, frontGlassZ } = boxMetrics;
+  const shadowSize = options.isMobile ? 512 : 1024;
   const fixtureGroup = new THREE.Group();
   fixtureGroup.name = 'SpotlightFixtures';
 
@@ -27,7 +28,7 @@ export function createLighting(scene, boxMetrics, initialSpotlightsOn = true) {
   const keyLight = new THREE.DirectionalLight(0xfffaf2, initialSpotlightsOn ? 0.38 : 1.35);
   keyLight.position.set(2.5, 4.8, 6.5);
   keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.mapSize.set(shadowSize, shadowSize);
   keyLight.shadow.camera.near = 1;
   keyLight.shadow.camera.far = 20;
   keyLight.shadow.camera.left = -5;
@@ -181,7 +182,7 @@ export function createLighting(scene, boxMetrics, initialSpotlightsOn = true) {
     );
     spot.position.set(x, ceilingY - 0.15, lampZ - 0.03);
     spot.castShadow = true;
-    spot.shadow.mapSize.set(1024, 1024);
+    spot.shadow.mapSize.set(shadowSize, shadowSize);
     spot.shadow.camera.near = 0.25;
     spot.shadow.camera.far = 7.5;
     spot.shadow.bias = -0.0008;

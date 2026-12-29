@@ -41,16 +41,37 @@ const prevPhotoBtn = document.getElementById('prev-photo-btn');
 const nextPhotoBtn = document.getElementById('next-photo-btn');
 const hintBar = document.getElementById('hint-bar');
 
+// --- Mobile / Touch Detection ---
+const isCoarsePointer =
+  window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+
+function isCompactViewport() {
+  return window.innerWidth <= 768;
+}
+
+function getOptimalPixelRatio() {
+  const maxDpr = isCoarsePointer || isCompactViewport() ? 1.5 : 2;
+  return Math.min(window.devicePixelRatio || 1, maxDpr);
+}
+
+// Sesuaikan petunjuk bawah untuk layar sentuh
+if (isCoarsePointer && hintBar) {
+  const hintSpan = hintBar.querySelector('span');
+  if (hintSpan) {
+    hintSpan.textContent = 'Ketuk foto atau karakter • Geser & cubit untuk sudut 3D';
+  }
+}
+
 // --- Scene & Renderer ---
 const scene = new THREE.Scene();
 
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: true,
+  antialias: !isCoarsePointer || (window.devicePixelRatio || 1) <= 2,
   alpha: true,
   powerPreference: 'high-performance',
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(getOptimalPixelRatio());
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -70,10 +91,11 @@ function getDefaultCameraDistance() {
   const aspect = window.innerWidth / window.innerHeight;
   const vFov = THREE.MathUtils.degToRad(camera.fov);
   const tanHalfFov = Math.tan(vFov / 2);
+  const isPortraitMobile = aspect < 0.85;
 
-  // Target framed bounds slightly larger than the 6.4 x 5.0 shadow box
-  const fitHeight = CONFIG.box.height + 1.45;
-  const fitWidth = CONFIG.box.width + 1.35;
+  // Padding lebih rapat di layar mobile portrait agar shadow box tampil lebih besar & mudah diketuk
+  const fitHeight = CONFIG.box.height + (isPortraitMobile ? 1.65 : 1.45);
+  const fitWidth = CONFIG.box.width + (isPortraitMobile ? 0.52 : 1.35);
 
   const distForHeight = fitHeight / 2 / tanHalfFov;
   const distForWidth = fitWidth / 2 / (tanHalfFov * aspect);
@@ -90,8 +112,12 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.enablePan = false;
-controls.rotateSpeed = 0.65;
-controls.zoomSpeed = 0.75;
+controls.rotateSpeed = isCoarsePointer ? 0.52 : 0.65;
+controls.zoomSpeed = isCoarsePointer ? 0.65 : 0.75;
+controls.touches = {
+  ONE: THREE.TOUCH.ROTATE,
+  TWO: THREE.TOUCH.DOLLY_ROTATE,
+};
 controls.target.copy(defaultTarget);
 
 // Batasi sudut rotasi agar user selalu melihat dari depan kotak
@@ -102,8 +128,8 @@ controls.maxPolarAngle = Math.PI * 0.64;
 
 function updateZoomLimits() {
   const baseDist = getDefaultCameraDistance();
-  controls.minDistance = Math.max(4.6, baseDist * 0.58);
-  controls.maxDistance = baseDist * 1.32;
+  controls.minDistance = Math.max(4.4, baseDist * 0.52);
+  controls.maxDistance = baseDist * 1.28;
 }
 updateZoomLimits();
 
@@ -115,7 +141,9 @@ scene.add(dioramaRoot);
 const shadowBox = createShadowBox(CONFIG);
 dioramaRoot.add(shadowBox.group);
 
-const lighting = createLighting(scene, shadowBox.metrics, CONFIG.initialSpotlightsOn);
+const lighting = createLighting(scene, shadowBox.metrics, CONFIG.initialSpotlightsOn, {
+  isMobile: isCoarsePointer || isCompactViewport(),
+});
 // Attach ceiling lamp fixtures inside dioramaRoot so parallax moves them seamlessly with the box
 scene.remove(lighting.fixtureGroup);
 dioramaRoot.add(lighting.fixtureGroup);
@@ -128,7 +156,7 @@ dioramaRoot.add(miniatures.group);
 
 // Subtle warm floating dust motes inside the shadow box for extra magical depth
 function createDustMotes(metrics) {
-  const count = 42;
+  const count = isCoarsePointer || isCompactViewport() ? 24 : 42;
   const positions = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
     positions[i * 3] = (Math.random() - 0.5) * (metrics.innerW - 0.5);
@@ -250,14 +278,17 @@ function focusPhoto(index) {
   const tanHalfFov = Math.tan(vFov / 2);
 
   // Frame the clicked photo comfortably with space for the memory card
-  const paddingFactor = window.innerWidth < 640 ? 2.15 : 1.78;
+  const isPortrait = aspect < 0.85;
+  const paddingFactor = isPortrait ? 1.95 : 1.78;
   const distH = (slot.h * paddingFactor) / 2 / tanHalfFov;
-  const distW = (slot.w * paddingFactor) / 2 / (tanHalfFov * aspect);
+  const distW = (slot.w * (isPortrait ? 1.42 : paddingFactor)) / 2 / (tanHalfFov * aspect);
   const focusDist = Math.max(distH, distW, 1.85);
 
-  const isDesktop = window.innerWidth >= 768;
+  const visibleH = 2 * focusDist * tanHalfFov;
+  const isDesktop = window.innerWidth >= 768 && !isPortrait;
   const targetXOffset = isDesktop ? slot.w * 0.16 : 0;
-  const targetYOffset = isDesktop ? 0 : -slot.h * 0.16;
+  // Di layar mobile portrait, geser foto ke bagian atas layar agar tidak tertutup kartu kenangan
+  const targetYOffset = isDesktop ? 0 : -visibleH * 0.15;
 
   const targetVec = new THREE.Vector3(
     slot.x + targetXOffset,
@@ -328,15 +359,17 @@ function focusCharacter(index) {
   const tanHalfFov = Math.tan(vFov / 2);
 
   // Close-up framing yang tetap aman di depan kaca akrilik depan (z > 0.85)
-  const fitHeight = window.innerWidth < 640 ? 1.18 : 0.92;
-  const fitWidth = window.innerWidth < 640 ? 0.95 : 1.05;
+  const isPortrait = aspect < 0.85;
+  const fitHeight = isPortrait ? 1.1 : 0.92;
+  const fitWidth = isPortrait ? 0.78 : 1.05;
   const distH = fitHeight / 2 / tanHalfFov;
   const distW = fitWidth / 2 / (tanHalfFov * aspect);
   const focusDist = Math.max(distH, distW, 1.28);
 
-  const isDesktop = window.innerWidth >= 768;
+  const visibleH = 2 * focusDist * tanHalfFov;
+  const isDesktop = window.innerWidth >= 768 && !isPortrait;
   const targetXOffset = isDesktop ? 0.1 : 0;
-  const targetYOffset = isDesktop ? -0.02 : -0.1;
+  const targetYOffset = isDesktop ? -0.02 : -visibleH * 0.15;
 
   const targetVec = new THREE.Vector3(
     pos.x + targetXOffset,
@@ -724,6 +757,9 @@ function updatePointerFromEvent(event) {
 }
 
 renderer.domElement.addEventListener('pointermove', (event) => {
+  // Hindari sticky hover & parallax mouse di layar sentuh
+  if (event.pointerType === 'touch' || isUploadModalOpen) return;
+
   updatePointerFromEvent(event);
 
   // Subtle parallax target when in default view
@@ -787,12 +823,15 @@ renderer.domElement.addEventListener('pointerdown', (event) => {
 });
 
 renderer.domElement.addEventListener('pointerup', (event) => {
+  if (isUploadModalOpen) return;
+
   const dx = event.clientX - pointerDownPos.x;
   const dy = event.clientY - pointerDownPos.y;
   const movedDistance = Math.hypot(dx, dy);
 
-  // Abaikan jika user sedang menggeser (orbit drag)
-  if (movedDistance > 6) return;
+  // Toleransi ketukan jari lebih longgar di layar sentuh dibanding klik mouse
+  const tapThreshold = event.pointerType === 'touch' ? 14 : 6;
+  if (movedDistance > tapThreshold) return;
 
   updatePointerFromEvent(event);
   raycaster.setFromCamera(pointer, camera);
@@ -821,14 +860,43 @@ renderer.domElement.addEventListener('pointerup', (event) => {
   }
 });
 
-// --- Responsive Resize ---
-window.addEventListener('resize', () => {
+// Swipe kiri/kanan pada kartu kenangan di perangkat sentuh untuk berpindah foto/karakter
+let cardTouchStart = null;
+memoryCard.addEventListener(
+  'touchstart',
+  (event) => {
+    if (event.touches.length !== 1) return;
+    cardTouchStart = {
+      x: event.touches[0].clientX,
+      y: event.touches[0].clientY,
+    };
+  },
+  { passive: true }
+);
+
+memoryCard.addEventListener(
+  'touchend',
+  (event) => {
+    if (!cardTouchStart || !activeFocus || event.changedTouches.length !== 1) return;
+    const dx = event.changedTouches[0].clientX - cardTouchStart.x;
+    const dy = event.changedTouches[0].clientY - cardTouchStart.y;
+    cardTouchStart = null;
+
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      navigateFocusedItem(dx < 0 ? 1 : -1);
+    }
+  },
+  { passive: true }
+);
+
+// --- Responsive Resize & Orientation Change ---
+function handleViewportResize() {
   const width = window.innerWidth;
   const height = window.innerHeight;
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
   renderer.setSize(width, height);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(getOptimalPixelRatio());
   updateZoomLimits();
 
   if (!activeFocus && !isAnimatingCamera) {
@@ -841,18 +909,24 @@ window.addEventListener('resize', () => {
       focusCharacter(activeFocus.index);
     }
   }
+}
+
+window.addEventListener('resize', handleViewportResize);
+window.addEventListener('orientationchange', () => {
+  window.setTimeout(handleViewportResize, 150);
 });
 
-// --- Animation Loop ---
+// --- Animation Loop (hemat baterai saat tab tidak aktif di mobile) ---
 const clock = new THREE.Clock();
+let rafId = null;
 
 function animate() {
-  requestAnimationFrame(animate);
+  rafId = requestAnimationFrame(animate);
 
   const elapsed = clock.getElapsedTime();
 
-  // Smooth parallax only in default overview mode
-  if (!activeFocus && !isAnimatingCamera) {
+  // Smooth parallax only in default overview mode (desktop mouse)
+  if (!activeFocus && !isAnimatingCamera && !isUploadModalOpen && !isCoarsePointer) {
     const targetRotY = parallaxTarget.x * 0.055;
     const targetRotX = -parallaxTarget.y * 0.035;
     dioramaRoot.rotation.y += (targetRotY - dioramaRoot.rotation.y) * 0.055;
@@ -866,5 +940,17 @@ function animate() {
   controls.update();
   renderer.render(scene, camera);
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  } else if (rafId === null) {
+    clock.start();
+    animate();
+  }
+});
 
 animate();

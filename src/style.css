@@ -35,11 +35,14 @@ html,
 body {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   background: radial-gradient(circle at 50% 35%, var(--bg-cozy-top), var(--bg-cozy-bottom));
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
   transition: background 0.8s ease, color 0.4s ease;
   user-select: none;
 }
@@ -72,7 +75,8 @@ body.mode-day {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 24px;
+  padding: calc(18px + env(safe-area-inset-top)) calc(22px + env(safe-area-inset-right)) 14px
+    calc(22px + env(safe-area-inset-left));
   pointer-events: none;
 }
 
@@ -463,6 +467,8 @@ body.mode-cozy .icon-lamp,
 .upload-slots-list {
   flex: 1;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   padding: 16px 22px;
   display: flex;
   flex-direction: column;
@@ -633,65 +639,174 @@ body.mode-day .slot-textarea {
 
 /* Responsive adjustments */
 @media (max-width: 640px) {
+  .top-bar {
+    padding: calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 10px
+      calc(14px + env(safe-area-inset-left));
+  }
+
+  .top-actions {
+    gap: 8px;
+  }
+
+  .brand-badge {
+    padding: 10px 12px;
+    min-height: 40px;
+  }
+
+  .brand-name {
+    font-size: 0.86rem;
+  }
+
+  .icon-btn {
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 0.76rem;
+    gap: 6px;
+  }
+
+  .memory-card {
+    right: calc(12px + env(safe-area-inset-right));
+    left: calc(12px + env(safe-area-inset-left));
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    width: auto;
+    max-height: 38dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 16px 16px;
+    border-radius: 16px;
+  }
+
+  .memory-title {
+    font-size: 1.32rem;
+    margin-bottom: 6px;
+  }
+
+  .memory-caption {
+    font-size: 0.82rem;
+    line-height: 1.5;
+    margin-bottom: 14px;
+  }
+
+  .ghost-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .primary-btn,
+  .secondary-btn {
+    min-height: 40px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+  }
+
+  .hint-bar {
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    max-width: calc(100vw - 24px);
+    white-space: normal;
+    text-align: center;
+    font-size: 0.72rem;
+    padding: 8px 14px;
+  }
+
+  /* Bottom-sheet modal pada mobile */
+  .upload-modal {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal-panel {
+    width: 100%;
+    max-height: 88dvh;
+    border-radius: 20px 20px 0 0;
+    border-bottom: none;
+    transform: translateY(28px);
+  }
+
   .slot-item {
-    grid-template-columns: 1fr;
+    grid-template-columns: 76px 1fr;
+    gap: 10px;
+    padding: 10px;
   }
 
   .slot-thumb-wrap {
-    width: 100%;
-    height: 130px;
+    width: 76px;
+    height: 92px;
   }
 
   .slot-inputs-row {
     grid-template-columns: 1fr;
   }
 
-  .modal-header,
-  .upload-slots-list,
+  /* Cegah iOS Safari auto-zoom saat mengetik di input */
+  .slot-input,
+  .slot-textarea {
+    font-size: 16px;
+    padding: 8px 10px;
+  }
+
+  .modal-header {
+    padding: 16px 16px 12px;
+  }
+
+  .upload-slots-list {
+    padding: 12px 16px;
+  }
+
   .modal-footer {
-    padding-left: 16px;
-    padding-right: 16px;
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
   }
-  .top-bar {
-    padding: 14px 16px;
-  }
+}
 
-  .brand-badge {
-    padding: 8px 13px;
-  }
-
-  .brand-name {
-    font-size: 0.9rem;
-  }
-
+/* Layar ponsel sempit: tombol top bar jadi ikon ringkas 40x40 agar tidak penuh */
+@media (max-width: 480px) {
   .icon-btn {
-    padding: 8px 12px;
-    font-size: 0.76rem;
+    min-width: 40px;
+    padding: 9px 11px;
+    justify-content: center;
+  }
+
+  .icon-btn .btn-label {
+    display: none;
+  }
+
+  .slot-item {
+    grid-template-columns: 1fr;
+  }
+
+  .slot-thumb-wrap {
+    width: 100%;
+    height: 126px;
+  }
+}
+
+/* Ponsel mode landscape */
+@media (max-height: 500px) and (orientation: landscape) {
+  .top-bar {
+    padding: 10px calc(14px + env(safe-area-inset-right)) 8px calc(14px + env(safe-area-inset-left));
   }
 
   .memory-card {
-    right: 16px;
-    left: 16px;
-    bottom: 16px;
-    width: auto;
-    padding: 18px 18px;
+    left: auto;
+    right: calc(14px + env(safe-area-inset-right));
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    width: min(300px, 44vw);
+    max-height: calc(100dvh - 70px);
+    padding: 12px 14px;
   }
 
   .memory-title {
-    font-size: 1.4rem;
+    font-size: 1.15rem;
+    margin-bottom: 4px;
   }
 
   .memory-caption {
-    font-size: 0.84rem;
-    margin-bottom: 16px;
+    font-size: 0.78rem;
+    margin-bottom: 10px;
   }
 
   .hint-bar {
-    bottom: 14px;
-    max-width: calc(100vw - 24px);
-    white-space: normal;
-    text-align: center;
-    font-size: 0.72rem;
-    padding: 8px 14px;
+    bottom: 8px;
+    font-size: 0.7rem;
+    padding: 6px 12px;
   }
 }
